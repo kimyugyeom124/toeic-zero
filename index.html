@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light" data-accent="indigo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="토익 완전 노베이스를 위한 기출 핵심보카·짝꿍·치트시트·전체 단어장·기초 문법·RC·LC·AI 튜터 개인용 토익 학습 PWA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="토익 제로" />
+  <title>토익 제로 — 노베이스 개인용 토익 학습 PWA</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=5" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-badge">T0</div>
+        <span>토익 제로</span>
+      </div>
+      <div class="header-actions">
+        <button class="install-pill-btn" id="btn-install-pwa" title="PC·휴대폰에 앱으로 설치" style="display:none;">
+          📲 <span>앱 설치</span>
+        </button>
+        <button class="sync-pill local" id="sync-pill" title="저장 및 클라우드 동기화 설정 열기">
+          <span class="sync-dot"></span>
+          <span id="sync-pill-text">로컬 저장</span>
+        </button>
+        <button class="icon-btn" id="btn-quick-theme" title="라이트/다크 전환" aria-label="테마 전환">🌓</button>
+        <button class="icon-btn" id="btn-open-settings" title="설정" aria-label="설정 열기">⚙️</button>
+      </div>
+    </header>
+
+    <div class="update-banner" id="update-banner" style="display:none;">
+      <span>✨ 새 버전이 준비되었습니다!</span>
+      <button class="btn btn-sm" id="btn-apply-update" style="background:#fff;color:var(--accent);">지금 반영</button>
+    </div>
+
+    <main class="app-main" id="app-main"></main>
+
+    <button class="scroll-top-btn" id="btn-scroll-top" title="맨 위로" aria-label="맨 위로">↑</button>
+
+    <nav class="bottom-nav" aria-label="메인 탐색">
+      <button class="nav-item active" data-tab="home">
+        <span class="nav-icon">🏠</span>
+        <span>홈</span>
+      </button>
+      <button class="nav-item" data-tab="core">
+        <span class="nav-icon">🔥</span>
+        <span>핵심</span>
+      </button>
+      <button class="nav-item" data-tab="vocab">
+        <span class="nav-icon">📚</span>
+        <span>전체</span>
+      </button>
+      <button class="nav-item" data-tab="rc">
+        <span class="nav-icon">✍️</span>
+        <span>RC</span>
+      </button>
+      <button class="nav-item" data-tab="lc">
+        <span class="nav-icon">🎧</span>
+        <span>LC</span>
+      </button>
+      <button class="nav-item" data-tab="ai">
+        <span class="nav-icon">🤖</span>
+        <span>AI</span>
+        <span class="nav-badge" id="wrong-badge" style="display:none;">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 바텀 시트 모달 -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3 id="modal-title">제목</h3>
+        <button class="icon-btn" id="btn-close-modal" aria-label="닫기">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/data-vocab.js?v=5"></script>
+  <script src="./js/data-cheat.js?v=5"></script>
+  <script src="./js/data-grammar.js?v=5"></script>
+  <script src="./js/data-rc.js?v=5"></script>
+  <script src="./js/data-lc.js?v=5"></script>
+  <script src="./js/storage.js?v=5"></script>
+  <script src="./js/ai-tutor.js?v=5"></script>
+  <script src="./js/app.js?v=5"></script>
+</body>
+</html>
