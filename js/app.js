@@ -1,7 +1,7 @@
 // 토익 제로 (TOEIC Zero) v3 메인 애플리케이션
 // 6탭 구조: 홈 | 🔥 핵심보카(유튜브 930) | 📚 전체단어(5,420+ 통합 쭉 외우기) | RC/문법 | LC | 오답/AI
 (function () {
-  const APP_VERSION = 'v5';
+  const APP_VERSION = 'v6';
   const TABS = ['home', 'core', 'vocab', 'rc', 'lc', 'ai'];
   let deferredInstallPrompt = null;
   let swRegistration = null;
@@ -4402,7 +4402,7 @@
             <button class="btn btn-outline btn-sm" id="btn-force-update" style="flex:1;">🔄 최신 버전 강제 확인</button>
           </div>
           <div class="subtext" style="margin-top:6px;color:var(--text-sub);">
-            같은 Netlify 사이트(Deploys)에 업데이트하면 앱을 다시 켤 때 자동으로 최신 버전이 반영됩니다.
+            GitHub Pages(또는 같은 Netlify 사이트)에 새 버전을 덮어쓰면 앱을 다시 켤 때 자동으로 최신 버전이 반영됩니다.
           </div>
         </div>
 
@@ -4788,13 +4788,17 @@
 
 
   // =========================================================================
-  // PWA 앱 설치 버튼 & 실시간 자동 업데이트 엔진 (v5)
+  // PWA 앱 설치 버튼 & 실시간 자동 업데이트 엔진 (v6)
   // =========================================================================
   function isStandaloneMode() {
     return (
       (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
       window.navigator.standalone === true
     );
+  }
+
+  function getActivePrompt() {
+    return deferredInstallPrompt || window.__pwaDeferredPrompt || null;
   }
 
   function updateInstallButtonUI() {
@@ -4804,20 +4808,23 @@
       btn.style.display = 'none';
       return;
     }
+    const promptObj = getActivePrompt();
     btn.style.display = 'inline-flex';
-    btn.classList.toggle('ready', !!deferredInstallPrompt);
-    btn.innerHTML = deferredInstallPrompt ? '📲 <span>바로 설치</span>' : '📲 <span>앱 설치</span>';
+    btn.classList.toggle('ready', !!promptObj);
+    btn.innerHTML = promptObj ? '📲 <span>바로 설치</span>' : '📲 <span>앱 설치</span>';
   }
 
   async function triggerPwaInstall() {
-    if (deferredInstallPrompt) {
+    const promptObj = getActivePrompt();
+    if (promptObj) {
       try {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
+        promptObj.prompt();
+        const choice = await promptObj.userChoice;
         if (choice && choice.outcome === 'accepted') {
           toast('🎉 토익 제로 앱 설치를 시작합니다!');
         }
         deferredInstallPrompt = null;
+        window.__pwaDeferredPrompt = null;
         updateInstallButtonUI();
         return;
       } catch (e) {
@@ -4825,6 +4832,30 @@
       }
     }
     openInstallGuideModal();
+  }
+
+  async function runPwaDiagnostics() {
+    const checks = {
+      https: window.location.protocol === 'https:' || window.location.hostname === 'localhost',
+      sw: !!(window.__pwaDiag?.swOk || (navigator.serviceWorker && navigator.serviceWorker.controller)),
+      swErr: window.__pwaDiag?.swErr || '',
+      manifest: false,
+      icon192: false,
+      icon512: false
+    };
+    try {
+      const rm = await fetch('./manifest.json', { cache: 'no-cache' });
+      checks.manifest = rm.ok;
+    } catch (_) {}
+    try {
+      const r1 = await fetch('./icons/icon-192.png', { cache: 'no-cache' });
+      checks.icon192 = r1.ok;
+    } catch (_) {}
+    try {
+      const r2 = await fetch('./icons/icon-512.png', { cache: 'no-cache' });
+      checks.icon512 = r2.ok;
+    } catch (_) {}
+    return checks;
   }
 
   function openInstallGuideModal() {
@@ -4842,7 +4873,7 @@
           <strong>⚠️ 카카오톡 내부 브라우저에서는 앱 설치가 차단됩니다!</strong>
           <div style="margin-top:6px;">
             1. 화면 우측 하단 <b>⋮</b> 버튼 → <b>다른 브라우저로 열기 (Chrome / 삼성 인터넷)</b>를 눌러주세요.<br/>
-            2. 열린 브라우저 상단의 <b>📲 앱 설치</b> 버튼을 누르면 1초 만에 설치됩니다.
+            2. 열린 브라우저 상단의 <b>📲 바로 설치</b> 버튼을 누르면 즉시 앱으로 설치됩니다.
           </div>
         </div>
       `;
@@ -4851,7 +4882,7 @@
         <div class="explain-box" style="border-left-color:var(--success);margin-top:0;margin-bottom:12px;">
           <strong>✅ 이미 이 기기에 앱으로 설치되어 실행 중입니다! (${APP_VERSION})</strong>
           <div style="margin-top:6px;">
-            다른 기기(휴대폰 또는 PC)에도 설치하려면 아래 <b>[주소 복사]</b> 버튼을 눌러 카톡으로 보낸 뒤 크롬/사파리에서 열어 <b>📲 앱 설치</b>를 누르세요.
+            다른 기기(휴대폰 또는 PC)에도 설치하려면 아래 <b>[주소 복사]</b> 버튼을 눌러 카톡으로 보낸 뒤 크롬/사파리에서 열어 <b>📲 바로 설치</b>를 누르세요.
           </div>
         </div>
       `;
@@ -4868,21 +4899,22 @@
     } else if (isAndroid) {
       guideHtml = `
         <div class="explain-box" style="margin-top:0;margin-bottom:12px;">
-          <strong>📱 안드로이드 (Chrome / 삼성 인터넷) 설치 방법</strong>
+          <strong>📱 안드로이드 (Chrome / 삼성 인터넷) 설치 안내</strong>
           <div style="margin-top:6px;">
-            • <b>Chrome:</b> 우측 상단 <b>⋮</b> 메뉴 → <b>앱 설치</b> (또는 <b>홈 화면에 추가</b>)<br/>
-            • <b>삼성 인터넷:</b> 주소창 오른쪽 <b>설치(↓)</b> 아이콘 또는 하단 <b>≡ → 현재 페이지 추가 → 홈 화면</b>
+            • <b>시크릿 탭</b>에서는 앱 설치가 차단됩니다. 일반 탭으로 열어 주세요.<br/>
+            • <b>Chrome:</b> 우측 상단 <b>⋮</b> → <b>홈 화면에 추가 → 설치</b><br/>
+            • <b>삼성 인터넷:</b> 주소창 오른쪽 <b>설치(↓)</b> 아이콘 클릭
           </div>
         </div>
       `;
     } else {
       guideHtml = `
         <div class="explain-box" style="margin-top:0;margin-bottom:12px;">
-          <strong>💻 PC (Chrome / Edge) 설치 방법</strong>
+          <strong>💻 PC에서 '바로 설치' 팝업이 안 뜰 때 확인 사항</strong>
           <div style="margin-top:6px;">
-            1. 브라우저 주소창 맨 오른쪽의 <b>설치(모니터+화살표) 아이콘</b>을 클릭합니다.<br/>
-            2. 아이콘이 안 보이면 우측 상단 <b>⋮</b> 메뉴 → <b>전송, 저장 및 공유 → 앱으로 페이지 설치</b>(또는 Edge: <b>앱 → 이 사이트를 앱으로 설치</b>)를 누르세요.<br/>
-            <span class="subtext">※ 이미 설치된 경우 주소창 오른쪽에 '앱에서 열기' 아이콘이 표시됩니다.</span>
+            1. <b>시크릿 모드(Ctrl+Shift+N)</b>에서는 브라우저가 앱 설치 팝업을 차단합니다. <b>일반 크롬 창</b>(구글 로그인 없는 로컬 프로필 가능)에서 열어 주세요.<br/>
+            2. 이미 설치된 경우 팝업이 안 뜹니다. 주소창 오른쪽에 <b>앱에서 열기</b> 아이콘이 있는지 확인하세요.<br/>
+            3. 일반 창에서도 팝업이 안 뜨면 주소창 오른쪽 끝 <b>설치(모니터+화살표)</b> 아이콘을 클릭하거나, <b>⋮ → 전송, 저장 및 공유 → 앱으로 페이지 설치</b>를 누르세요.
           </div>
         </div>
       `;
@@ -4892,6 +4924,10 @@
       `📲 PC · 휴대폰 앱 설치 안내 (${APP_VERSION})`,
       `
         ${guideHtml}
+        <div class="card" style="padding:11px 12px;margin-bottom:10px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🔍 PWA 설치 조건 실시간 점검</div>
+          <div id="pwa-diag-box" class="subtext">점검 중...</div>
+        </div>
         <div class="card" style="padding:12px;margin-bottom:10px;">
           <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">🔗 현재 앱 주소 (휴대폰으로 보내기)</div>
           <div style="display:flex;gap:6px;">
@@ -4900,7 +4936,7 @@
           </div>
         </div>
         <div class="subtext">
-          💡 <b>업데이트 자동 반영 팁:</b> Netlify 무료 로그인 후 <b>Sites → 기존 사이트 → Deploys</b>에 새 폴더를 끌어다 놓으면 주소가 유지되어 PC·휴대폰 앱 모두 자동으로 최신 버전이 반영됩니다.
+          💡 <b>업데이트 자동 반영:</b> GitHub 저장소에 새 버전 파일을 덮어쓰면 1~2분 뒤 PC·휴대폰 앱을 다시 켤 때 자동으로 최신 버전이 반영됩니다.
         </div>
       `,
       (box) => {
@@ -4918,6 +4954,26 @@
             }
           };
         }
+        runPwaDiagnostics().then((d) => {
+          const el = box.querySelector('#pwa-diag-box');
+          if (!el) return;
+          const ok = (b) => (b ? '✅ 정상' : '❌ 누락/차단');
+          let warn = '';
+          if (!d.icon192 || !d.icon512) {
+            warn = `<div style="color:var(--danger);margin-top:6px;font-weight:700;">⚠️ icons 폴더의 아이콘 파일이 서버에 없습니다! GitHub 저장소에 icons 폴더를 포함해 다시 업로드해 주세요.</div>`;
+          } else if (!d.sw) {
+            warn = `<div style="color:var(--danger);margin-top:6px;font-weight:700;">⚠️ 서비스 워커 등록 실패${d.swErr ? ': ' + esc(d.swErr) : ''}. 시크릿 모드인지 확인하거나 새로고침해 주세요.</div>`;
+          } else if (!getActivePrompt() && !isInstalled) {
+            warn = `<div style="color:var(--accent);margin-top:6px;font-weight:600;">✅ 설치 조건은 모두 정상입니다! 시크릿 모드가 아닌 일반 창에서 새로고침하면 바로 설치 팝업이 활성화됩니다.</div>`;
+          }
+          el.innerHTML = `
+            <div>• HTTPS 보안 주소: ${ok(d.https)}</div>
+            <div>• manifest.json: ${ok(d.manifest)}</div>
+            <div>• 앱 아이콘(192/512): ${ok(d.icon192 && d.icon512)}</div>
+            <div>• 서비스 워커(sw.js): ${ok(d.sw)}</div>
+            ${warn}
+          `;
+        });
       }
     );
   }
@@ -4955,32 +5011,60 @@
     }
   }
 
+  function wireSwRegistration(reg) {
+    if (!reg) return;
+    swRegistration = reg;
+    if (reg.waiting) {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      showUpdateBanner(reg);
+    }
+    reg.addEventListener('updatefound', () => {
+      const newWorker = reg.installing;
+      if (!newWorker) return;
+      newWorker.addEventListener('statechange', () => {
+        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+          newWorker.postMessage({ type: 'SKIP_WAITING' });
+          showUpdateBanner(reg);
+        }
+      });
+    });
+    reg.update().catch(() => {});
+  }
+
   function initPwaAndAutoUpdate() {
-    // 1) 설치 버튼 이벤트
+    // <head>에서 미리 잡아둔 beforeinstallprompt 회수
+    if (window.__pwaDeferredPrompt) {
+      deferredInstallPrompt = window.__pwaDeferredPrompt;
+    }
+    window.__onPwaPromptReady = (e) => {
+      deferredInstallPrompt = e;
+      updateInstallButtonUI();
+    };
+
     const btnInstall = document.getElementById('btn-install-pwa');
     if (btnInstall) btnInstall.onclick = triggerPwaInstall;
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      window.__pwaDeferredPrompt = e;
       updateInstallButtonUI();
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
+      window.__pwaDeferredPrompt = null;
       updateInstallButtonUI();
       toast('🎉 토익 제로 앱이 설치되었습니다!');
     });
 
     updateInstallButtonUI();
 
-    // 방금 자동 업데이트 후 리로드되었으면 알림 표시
     if (sessionStorage.getItem('tzero_just_updated') === '1') {
       sessionStorage.removeItem('tzero_just_updated');
       setTimeout(() => toast(`✨ 토익 제로 ${APP_VERSION} 최신 버전이 반영되었습니다!`), 400);
     }
 
-    // 2) Service Worker 자동 업데이트 감지 및 즉시 반영
     if (!('serviceWorker' in navigator)) return;
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -5000,38 +5084,16 @@
       }
     });
 
+    if (window.__pwaSwReg) {
+      wireSwRegistration(window.__pwaSwReg);
+    } else {
+      window.__onPwaSwReady = (reg) => wireSwRegistration(reg);
+    }
+
     const checkUpdate = () => {
-      if (swRegistration) {
-        swRegistration.update().catch(() => {});
-      }
+      if (swRegistration) swRegistration.update().catch(() => {});
     };
 
-    window.addEventListener('load', () => {
-      navigator.serviceWorker
-        .register('./sw.js', { updateViaCache: 'none' })
-        .then((reg) => {
-          swRegistration = reg;
-          if (reg.waiting) {
-            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-            showUpdateBanner(reg);
-          }
-          reg.addEventListener('updatefound', () => {
-            const newWorker = reg.installing;
-            if (!newWorker) return;
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                newWorker.postMessage({ type: 'SKIP_WAITING' });
-                showUpdateBanner(reg);
-              }
-            });
-          });
-          // 앱 실행 직후 1회 최신 확인
-          reg.update().catch(() => {});
-        })
-        .catch((err) => console.warn('SW register failed:', err));
-    });
-
-    // 앱을 다시 열거나 포커스가 돌아올 때마다 자동 업데이트 확인
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') checkUpdate();
     });

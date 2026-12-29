@@ -13,8 +13,38 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <!-- PWA 설치 이벤트(beforeinstallprompt)를 대용량 스크립트 로드 전에 즉시 포착 -->
+  <script>
+    window.__pwaDeferredPrompt = null;
+    window.__pwaSwReg = null;
+    window.__pwaDiag = { swOk: false, swErr: '', promptFired: false };
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__pwaDeferredPrompt = e;
+      window.__pwaDiag.promptFired = true;
+      if (typeof window.__onPwaPromptReady === 'function') {
+        window.__onPwaPromptReady(e);
+      }
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then(function (reg) {
+          window.__pwaSwReg = reg;
+          window.__pwaDiag.swOk = true;
+          if (typeof window.__onPwaSwReady === 'function') {
+            window.__onPwaSwReady(reg);
+          }
+        })
+        .catch(function (err) {
+          window.__pwaDiag.swErr = String((err && err.message) || err);
+        });
+    }
+  </script>
+
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="./css/styles.css?v=5" />
+  <link rel="stylesheet" href="./css/styles.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -88,13 +118,13 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/data-vocab.js?v=5"></script>
-  <script src="./js/data-cheat.js?v=5"></script>
-  <script src="./js/data-grammar.js?v=5"></script>
-  <script src="./js/data-rc.js?v=5"></script>
-  <script src="./js/data-lc.js?v=5"></script>
-  <script src="./js/storage.js?v=5"></script>
-  <script src="./js/ai-tutor.js?v=5"></script>
-  <script src="./js/app.js?v=5"></script>
+  <script src="./js/data-vocab.js?v=6"></script>
+  <script src="./js/data-cheat.js?v=6"></script>
+  <script src="./js/data-grammar.js?v=6"></script>
+  <script src="./js/data-rc.js?v=6"></script>
+  <script src="./js/data-lc.js?v=6"></script>
+  <script src="./js/storage.js?v=6"></script>
+  <script src="./js/ai-tutor.js?v=6"></script>
+  <script src="./js/app.js?v=6"></script>
 </body>
 </html>

@@ -1,18 +1,18 @@
-const APP_VERSION = 'v5';
+const APP_VERSION = 'v6';
 const CACHE_NAME = 'toeic-zero-cache-' + APP_VERSION;
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=5',
-  './js/data-vocab.js?v=5',
-  './js/data-cheat.js?v=5',
-  './js/data-grammar.js?v=5',
-  './js/data-rc.js?v=5',
-  './js/data-lc.js?v=5',
-  './js/storage.js?v=5',
-  './js/ai-tutor.js?v=5',
-  './js/app.js?v=5',
+  './css/styles.css?v=6',
+  './js/data-vocab.js?v=6',
+  './js/data-cheat.js?v=6',
+  './js/data-grammar.js?v=6',
+  './js/data-rc.js?v=6',
+  './js/data-lc.js?v=6',
+  './js/storage.js?v=6',
+  './js/ai-tutor.js?v=6',
+  './js/app.js?v=6',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -24,7 +24,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       Promise.all(
         CORE_ASSETS.map((url) =>
-          fetch(new Request(url, { cache: 'no-cache' }))
+          fetch(url, { cache: 'no-cache' })
             .then((res) => {
               if (res && res.ok) return cache.put(url, res);
             })
@@ -75,21 +75,43 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 로컬 정적 리소스: 항상 서버 최신 확인(cache: no-cache) -> 오프라인일 때만 캐시 폴백
-  if (url.origin === self.location.origin) {
-    const isIcon = url.pathname.includes('/icons/');
+  // 같은 출처(로컬 정적 리소스)만 처리
+  if (url.origin !== self.location.origin) return;
+
+  // 페이지 이동(navigate) 요청: 원본 요청 그대로 fetch(req) 수행
+  if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(isIcon ? req : new Request(req, { cache: 'no-cache' }))
+      fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('./', clone.clone());
+              cache.put('./index.html', clone);
+            });
           }
           return res;
         })
         .catch(() =>
-          caches.match(req, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html'))
+          caches.match('./index.html').then((c) => c || caches.match('./'))
         )
     );
+    return;
   }
+
+  // JS/CSS/JSON/아이콘: 문자열 URL로 no-cache 요청 -> 오프라인 시 캐시 반환
+  const isIcon = url.pathname.includes('/icons/');
+  event.respondWith(
+    fetch(req.url, { cache: isIcon ? 'default' : 'no-cache' })
+      .then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(req, { ignoreSearch: true })
+      )
+  );
 });

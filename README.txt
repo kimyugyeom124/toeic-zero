@@ -1,15 +1,13 @@
-[토익 제로 (TOEIC Zero) v5 PWA 배포·설치·자동업데이트·연동 안내]
+[토익 제로 (TOEIC Zero) v6 — 원클릭 바로 설치(PWA) & GitHub Pages 완벽 대응]
 
-1. v5 주요 업그레이드 내용
-   - 📲 상단 헤더 & 설정 내부에 [앱 설치] 버튼 탑재 (PC Chrome/Edge + 모바일 Android 원클릭 설치)
-   - 🔄 실시간 자동 업데이트 엔진 탑재
-     · _headers에서 HTML/JS/CSS/SW 브라우저 캐시 차단
-     · 앱 실행·복귀 시 자동으로 최신 버전 확인 후 즉시 반영 + 설정 내 [🔄 최신 버전 강제 확인] 버튼
-   - ☁️ PC↔휴대폰 실시간 연동 강화
-     · 상단 동기화 뱃지 클릭 시 바로 동기화 설정 이동 + [🔄 지금 동기화] 버튼 + 1줄 설정 코드 복사/적용
+1. v6 핵심 수정 사항
+   - sw.js 내비게이션 요청 오류(new Request(navigateReq, init) TypeError) 완전 수정
+   - index.html <head> 최상단에서 beforeinstallprompt 즉시 포착 (대용량 단어 스크립트 로드 전 포착)
+   - manifest.json start_url("./") 및 .nojekyll 추가로 GitHub Pages 정식 앱 설치 완벽 지원
+   - 설치 안내 모달에 실시간 PWA 상태 진단(HTTPS / manifest / icons / sw.js) 추가
 
-2. 주소가 바뀌지 않게 Netlify에 배포/업데이트하는 방법 (핵심!)
-   - 반드시 Netlify 무료 계정에 로그인한 뒤,
-     최초 1회: Sites -> Add new site -> Deploy manually 에 폴더 드래그 앤 드롭
-     이후 업데이트: Sites -> 기존 사이트 클릭 -> Deploys -> 하단 점선 박스에 새 폴더 드래그 앤 드롭
-   - 이렇게 같은 사이트에 덮어씌우면 PC와 휴대폰에 깔린 앱을 다시 설치할 필요 없이 켰을 때 자동 업데이트됩니다!
+2. GitHub Pages 업데이트 방법
+   - 이 ZIP 파일의 압축을 푼 뒤 폴더 안의 모든 파일(index.html, manifest.json, sw.js, .nojekyll, css, js, icons 등)을
+     GitHub 저장소(toeic-zero)의 Add file -> Upload files 에 덮어쓰고 Commit changes 하세요.
+   - 1~2분 뒤 일반 크롬 창(시크릿 모드 제외!)에서 접속하면 상단 버튼이 [📲 바로 설치]로 바뀌며
+     클릭 즉시 브라우저 설치 팝업이 뜹니다.

@@ -3,13 +3,18 @@
   "name": "토익 제로 — 노베이스 개인용 토익 학습",
   "short_name": "토익 제로",
   "description": "기초 문법·단어·짝꿍·치트시트·RC·LC·오답노트·AI 1:1 튜터를 지원하는 노베이스 토익 학습 PWA",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait-primary",
   "background_color": "#f6f8fc",
   "theme_color": "#4f46e5",
   "lang": "ko",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icons/icon-192.png",

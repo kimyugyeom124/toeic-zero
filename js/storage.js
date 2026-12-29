@@ -20,7 +20,7 @@
 
   function getDefaultState() {
     return {
-      version: 5,
+      version: 6,
       updatedAt: Date.now(),
       profile: {
         level: '노베이스 (기초부터 시작)',
